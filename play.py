@@ -11,13 +11,84 @@ Run it:
 or double-click PLAY.bat on Windows.
 """
 
+import os
 import random
+import shutil
 import subprocess
 import sys
 import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
+
+# ------------------------------------------------------------- voice mode
+# Joshua-style voice: a flat, slow, robotic text-to-speech read of the
+# famous lines, using whatever speech the machine already has built in.
+# It is an approximation in spirit -- the film's exact voice was a one-off
+# studio creation. Voice is OFF by default; enable it at startup or with
+# the V key in the games list. If no speech engine exists, voice mode
+# quietly does nothing and the text carries on alone.
+
+VOICE = {"enabled": False, "warned": False}
+
+
+def _speak_windows(text: str) -> bool:
+    # Joshua's screen voice has a nasal twang the plain Windows voices
+    # lack, so feed the line as SSML: pick a male voice, push the pitch
+    # up and stretch the rate down -- the combination reads as nasal and
+    # mechanical, much closer to the film than a straight read.
+    import html as _html
+    ssml = ('<speak version="1.0" '
+            'xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="en-US">'
+            '<prosody pitch="+25%" rate="-35%">'
+            + _html.escape(text) + "</prosody></speak>")
+    env = dict(os.environ)
+    env["JOSHUA_SSML"] = ssml
+    ps = ("Add-Type -AssemblyName System.Speech; "
+          "$s = New-Object System.Speech.Synthesis.SpeechSynthesizer; "
+          "try { $s.SelectVoiceByHints("
+          "[System.Speech.Synthesis.VoiceGender]::Male) } catch {}; "
+          "$s.SpeakSsml($env:JOSHUA_SSML)")
+    subprocess.call(["powershell", "-NoProfile", "-Command", ps], env=env,
+                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    return True
+
+
+def _speak_macos(text: str) -> bool:
+    if shutil.which("say"):
+        subprocess.call(["say", "-r", "150", text])
+        return True
+    return False
+
+
+def _speak_linux(text: str) -> bool:
+    if shutil.which("espeak"):
+        subprocess.call(["espeak", "-s", "140", text])
+        return True
+    if shutil.which("spd-say"):
+        subprocess.call(["spd-say", text])
+        return True
+    return False
+
+
+def speak(text: str) -> None:
+    """Say a line aloud if voice mode is on. Never let speech break the menu."""
+    if not VOICE["enabled"]:
+        return
+    try:
+        if sys.platform.startswith("win"):
+            ok = _speak_windows(text)
+        elif sys.platform == "darwin":
+            ok = _speak_macos(text)
+        else:
+            ok = _speak_linux(text)
+        if not ok and not VOICE["warned"]:
+            VOICE["warned"] = True
+            print("(No speech engine found on this machine -- text only.)")
+    except Exception:
+        if not VOICE["warned"]:
+            VOICE["warned"] = True
+            print("(Voice unavailable on this machine -- text only.)")
 
 
 def venv_python() -> str:
@@ -154,11 +225,15 @@ def tic_tac_toe() -> None:
     w = _winner(board)
     if w == "X":
         print("You win. That was not supposed to happen.")
+        speak("You win. That was not supposed to happen.")
     elif w == "O":
         print("I win.")
+        speak("I win.")
     else:
         print("A draw.")
+        speak("A draw.")
     print("A STRANGE GAME. THE ONLY WINNING MOVE IS NOT TO PLAY.\n")
+    speak("A strange game. The only winning move is not to play.")
 
 
 # --------------------------------------------------------------------- menus
@@ -203,15 +278,28 @@ def mission_menu() -> None:
 
 
 def main() -> None:
+    if "--voice" in sys.argv:
+        VOICE["enabled"] = True
+    else:
+        try:
+            answer = input("VOICE MODE? TYPE V FOR VOICE, OR JUST PRESS "
+                           "ENTER FOR TEXT ONLY: ").strip().lower()
+        except EOFError:
+            answer = ""
+        if answer in ("v", "voice", "y", "yes"):
+            VOICE["enabled"] = True
     print()
     type_out("GREETINGS, PROFESSOR YOUNG.")
+    speak("Greetings, Professor Young.")
     print()
     type_out("WOULD YOU LIKE TO PLAY A GAME?")
+    speak("Would you like to play a game?")
     while True:
         print("""
   1. TIC-TAC-TOE
   2. GLOBAL THERMONUCLEAR WAR
   3. MAKE DPA COMPUTER SYSTEMS OBEY NON-MAGI RULES
+  V. VOICE ON/OFF
   0. LOG OFF
 """)
         try:
@@ -222,9 +310,17 @@ def main() -> None:
             tic_tac_toe()
         elif choice == "2":
             print("\nA STRANGE GAME. THE ONLY WINNING MOVE IS NOT TO PLAY.")
+            speak("A strange game. The only winning move is not to play.")
             print("HOW ABOUT A NICE GAME OF TIC-TAC-TOE?\n")
+            speak("How about a nice game of tic-tac-toe?")
+        elif choice.lower() == "v":
+            VOICE["enabled"] = not VOICE["enabled"]
+            print(f"Voice is now {'ON' if VOICE['enabled'] else 'OFF'}.")
+            if VOICE["enabled"]:
+                speak("Voice on.")
         elif choice == "3":
             print("\nACCESSING LOCAL PROTOTYPE...")
+            speak("Accessing local prototype.")
             print("A reminder before we begin: this copy runs on this")
             print("machine only. The real systems stay behind state")
             print("authorization, where they belong. Here, we build the")
@@ -233,6 +329,7 @@ def main() -> None:
             mission_menu()
         elif choice == "0":
             type_out("LOG OFF. SHALL WE PLAY A GAME LATER?")
+            speak("Shall we play a game later?")
             break
         else:
             print("Pick a number from the list.")
