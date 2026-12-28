@@ -1,0 +1,12 @@
+# TERMINATOR / Operation Digital Buddy - top-level dependencies
+# Agent servers (TERMINATOR / BUDDY TWO) and test suite
+a2a-sdk[http-server]
+httpx
+uvicorn
+starlette
+sse-starlette
+pytest
+pytest-asyncio
+
+# Local inference is provided by Ollama (https://ollama.com) running on the
+# same machine - it is not a pip package. Model used: qwen3:8b.
