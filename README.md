@@ -76,6 +76,11 @@ Stop each server with `Ctrl+C` in its own window.
 
 ## Status (December 27, 2026)
 
+- **Deployed.** Publicly available on GitHub since December 27, 2026 —
+  live, downloadable, and runnable by any organization on its own
+  machines with its own Ollama. It is not yet adopted by, or running
+  inside, the Alaska Division of Public Assistance; adoption and
+  production deployment are the deploying agency's authorized next step.
 - Full test picture verified: the top-level suites pass, and the three
   live-fire tests passed on the original Windows machine — a real Ollama
   call made exactly once, and TERMINATOR ↔ BUDDY TWO delegation completing
