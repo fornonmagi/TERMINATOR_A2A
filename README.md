@@ -1,3 +1,5 @@
+![Operation: Terminator — AI Deployment. The Terminator descends on a chain into the pit of broken software, bureaucracy, and ancient COBOL code — the system repair begins.](operation-terminator-poster.png)
+
 # TERMINATOR / Operation Digital Buddy
 
 A local-only prototype of two AI agents that talk to each other using the
