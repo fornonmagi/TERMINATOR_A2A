@@ -1,0 +1,7 @@
+.venv/
+__pycache__/
+*.pyc
+workspace/database/*.sqlite3
+workspace/logs/*
+buddy_admin_auth.json
+*.bak
